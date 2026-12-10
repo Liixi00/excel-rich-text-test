@@ -37,8 +37,9 @@ async function formatSampleCells() {
     await Excel.run(async (context) => {
       const sheet = context.workbook.worksheets.getActiveWorksheet();
       const sampleRange = sheet.getRange("A1:A3");
-      const texts = sampleRange.getTexts();
+      sampleRange.load("text");
       await context.sync();
+      const texts = sampleRange.text;
 
       const properties = texts.map(row => [{
         textRuns: makeTextRuns(row[0])
