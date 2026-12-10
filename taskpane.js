@@ -1,5 +1,9 @@
 Office.onReady(() => {
-  document.getElementById("formatButton").addEventListener("click", formatSampleCells);
+  const button = document.getElementById("formatButton");
+  button.textContent = "Refresh Calendar";
+  button.addEventListener("click", refreshCalendar);
+
+  refreshCalendar();
 });
 
 function setStatus(message) {
@@ -11,46 +15,66 @@ function makeTextRuns(value) {
   const runs = [];
 
   lines.forEach((line, index) => {
-    let color = "#000000"; // date/default text stays black
-    if (/\bConfirmed\b/i.test(line)) color = "#008000";
-    if (/\bLost\b/i.test(line)) color = "#C00000";
+    let color = "#000000";
+
+    if (line.endsWith(" - Confirmed")) {
+      color = "#008000";
+    }
+
+    if (line.endsWith(" - Lost")) {
+      color = "#C00000";
+    }
 
     if (line.length > 0) {
       runs.push({ text: line, font: { color } });
     }
+
     if (index < lines.length - 1) {
-      runs.push({ text: "\n", font: { color: "#000000" } });
+      runs.push({
+        text: "\n",
+        font: { color: "#000000" }
+      });
     }
   });
 
-  if (runs.length === 0) runs.push({ text: "", font: { color: "#000000" } });
   return runs;
 }
 
-async function formatSampleCells() {
+async function refreshCalendar() {
   try {
-    if (!Office.context.requirements.isSetSupported("ExcelApi", "1.18")) {
-      setStatus("This Excel environment does not report support for ExcelApi 1.18, which is required for partial text formatting.");
-      return;
-    }
+    setStatus("Refreshing calendar...");
 
     await Excel.run(async (context) => {
-      const sheet = context.workbook.worksheets.getActiveWorksheet();
-      const sampleRange = sheet.getRange("A1:A3");
-      sampleRange.load("text");
+      const sheet = context.workbook.worksheets
+        .getItem("WON-LOST Calendar");
+
+      const source = sheet.getRange("BF6:BL15");
+      const target = sheet.getRange("B6:H15");
+
+      source.load("text");
       await context.sync();
-      const texts = sampleRange.text;
 
-      const properties = texts.map(row => [{
-        textRuns: makeTextRuns(row[0])
-      }]);
+      const properties = source.text.map(row =>
+        row.map(value =>
+          value === ""
+            ? {}
+            : { textRuns: makeTextRuns(value) }
+        )
+      );
 
-      sampleRange.setCellProperties(properties);
+      target.clear(Excel.ClearApplyTo.contents);
+      target.setCellProperties(properties);
+      target.format.wrapText = true;
+
       await context.sync();
     });
 
-    setStatus("Formatting applied to A1:A3. A1 should be black, A2 green, and A3 red.");
+    setStatus(
+      "Calendar updated successfully.\n" +
+      new Date().toLocaleString()
+    );
+
   } catch (error) {
-    setStatus("The test could not be completed:\n" + (error && error.message ? error.message : String(error)));
+    setStatus("Error: " + error.message);
   }
 }
