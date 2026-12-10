@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp
+  xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:type="TaskPaneApp">
+  <Id>38f7a8c0-db61-4a91-96b1-792108c8e8d1</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Personal test add-in</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Calendar Text Colours Test"/>
+  <Description DefaultValue="Test per-text colours in Excel cells."/>
+  <IconUrl DefaultValue="https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/icon-80.png"/>
+  <SupportUrl DefaultValue="https://github.com/YOUR-USERNAME/YOUR-REPOSITORY"/>
+  <AppDomains>
+    <AppDomain>https://YOUR-USERNAME.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Workbook"/>
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="ExcelApi" MinVersion="1.18"/>
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/index.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>
