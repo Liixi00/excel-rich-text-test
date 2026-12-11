@@ -1,7 +1,7 @@
 
 Office.onReady(() => {
   const button = document.getElementById("formatButton");
-  button.textContent = "Refresh Calendar";
+  button.textContent = "Refresh Calendars";
   button.addEventListener("click", refreshCalendar);
   refreshCalendar();
 });
@@ -25,6 +25,10 @@ function makeTextRuns(value) {
       color = "#C00000";
     }
 
+    if (line.endsWith(" - Offer/Pending")) {
+      color = "#D6B600";
+    }
+
     if (line.length > 0) {
       runs.push({ text: line, font: { color } });
     }
@@ -42,25 +46,40 @@ function makeTextRuns(value) {
 
 async function refreshCalendar() {
   try {
-    setStatus("Refreshing calendar...");
+    setStatus("Refreshing calendars...");
 
     let calendarYear;
+    let updatedSheets = [];
 
     await Excel.run(async (context) => {
-      const sheet = context.workbook.worksheets.getItem(
+      const workbook = context.workbook;
+
+      const wonLost = workbook.worksheets.getItem(
         "WON-LOST Calendar"
       );
 
-      const version = sheet.getRange("AL1:AM1");
+      const offer = workbook.worksheets.getItem(
+        "OFFER Calendar"
+      );
+
+      const version = wonLost.getRange("AL1:AM1");
       version.load("values");
 
       await context.sync();
 
+      const versionLabel = String(
+        version.values[0][0]
+      ).trim().toLowerCase();
+
+      const versionYear = String(
+        version.values[0][1]
+      ).trim();
+
       let blocks;
 
       if (
-        version.values[0][0] === "Calendar Version" &&
-        String(version.values[0][1]) === "2027"
+        versionLabel === "calendar version" &&
+        versionYear === "2027"
       ) {
         calendarYear = "2027";
 
@@ -82,7 +101,7 @@ async function refreshCalendar() {
           ["BJ24:BP29", "Z24:AF29"]
         ];
 
-      } else if (version.values[0][0] !== "Calendar Version") {
+      } else if (versionLabel !== "calendar version") {
         calendarYear = "2026";
 
         blocks = [
@@ -93,24 +112,44 @@ async function refreshCalendar() {
         throw new Error("Unrecognised calendar version.");
       }
 
-      const calendarBlocks = blocks.map(([source, target]) => {
-        const sourceRange = sheet.getRange(source);
-        const targetRange = sheet.getRange(target);
+      const calendars = [
+        {
+          name: "WON-LOST Calendar",
+          sheet: wonLost
+        },
+        {
+          name: "OFFER Calendar",
+          sheet: offer
+        }
+      ];
 
-        sourceRange.load("text,formulas");
+      const calendarBlocks = [];
 
-        return {
-          source: sourceRange,
-          target: targetRange
-        };
-      });
+      for (const calendar of calendars) {
+        for (const [source, target] of blocks) {
+          const sourceRange = calendar.sheet.getRange(source);
+          const targetRange = calendar.sheet.getRange(target);
+
+          sourceRange.load("text,formulas");
+
+          calendarBlocks.push({
+            name: calendar.name,
+            address: source,
+            source: sourceRange,
+            target: targetRange
+          });
+        }
+      }
 
       await context.sync();
+
+      // Validate every source before clearing any cells.
 
       for (const block of calendarBlocks) {
         const hasFormulas = block.source.formulas.every(row =>
           row.every(value =>
-            typeof value === "string" && value.startsWith("=")
+            typeof value === "string" &&
+            value.startsWith("=")
           )
         );
 
@@ -125,15 +164,18 @@ async function refreshCalendar() {
         );
 
         if (!hasFormulas || !hasDates || hasErrors) {
-  throw new Error(
-    "Year: " + calendarYear +
-    " | Source: " + blocks[calendarBlocks.indexOf(block)][0] +
-    " | Formulas: " + hasFormulas +
-    " | Dates: " + hasDates +
-    " | Errors: " + hasErrors
-  );
-}
+          throw new Error(
+            "Year: " + calendarYear +
+            " | Sheet: " + block.name +
+            " | Source: " + block.address +
+            " | Formulas: " + hasFormulas +
+            " | Dates: " + hasDates +
+            " | Errors: " + hasErrors
+          );
+        }
       }
+
+      // Refresh both calendars.
 
       for (const block of calendarBlocks) {
         const properties = block.source.text.map(row =>
@@ -150,11 +192,13 @@ async function refreshCalendar() {
       }
 
       await context.sync();
+
+      updatedSheets = calendars.map(calendar => calendar.name);
     });
 
     setStatus(
-      calendarYear +
-      " calendar updated successfully.\n" +
+      calendarYear + " calendars updated successfully.\n" +
+      updatedSheets.join("\n") + "\n" +
       new Date().toLocaleString()
     );
 
