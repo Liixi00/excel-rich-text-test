@@ -125,10 +125,14 @@ async function refreshCalendar() {
         );
 
         if (!hasFormulas || !hasDates || hasErrors) {
-          throw new Error(
-            "Invalid source calendar. No visible cells were cleared."
-          );
-        }
+  throw new Error(
+    "Year: " + calendarYear +
+    " | Source: " + blocks[calendarBlocks.indexOf(block)][0] +
+    " | Formulas: " + hasFormulas +
+    " | Dates: " + hasDates +
+    " | Errors: " + hasErrors
+  );
+}
       }
 
       for (const block of calendarBlocks) {
